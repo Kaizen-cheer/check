@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="page-title">ระบบจัดการคิว Dino Shop</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Kanit', sans-serif; }
+        .bg-pattern-1 { background-image: radial-gradient(#e5e7eb 1px, transparent 1px); background-size: 20px 20px; }
+        .bg-pattern-2 { background: linear-gradient(45deg, #f3f4f6 25%, transparent 25%, transparent 75%, #f3f4f6 75%, #f3f4f6), linear-gradient(45deg, #f3f4f6 25%, transparent 25%, transparent 75%, #f3f4f6 75%, #f3f4f6); background-size: 20px 20px; background-position: 0 0, 10px 10px; }
+        /* 3D Portfolio Animation */
+        .cube-container { perspective: 1000px; width: 200px; height: 200px; margin: 0 auto; }
+        .cube { width: 100%; height: 100%; position: absolute; transform-style: preserve-3d; }
+        .cube-face { position: absolute; width: 200px; height: 200px; border: 2px solid #ddd; background: white; display: flex; align-items: center; justify-content: center; font-weight: bold; overflow: hidden; }
+        /* Positioning 6 faces of the cube */
+        .face-front  { transform: rotateY(0deg) translateZ(100px); }
+        .face-back   { transform: rotateY(180deg) translateZ(100px); }
+        .face-right  { transform: rotateY(90deg) translateZ(100px); }
+        .face-left   { transform: rotateY(-90deg) translateZ(100px); }
+        .face-top    { transform: rotateX(90deg) translateZ(100px); }
+        .face-bottom { transform: rotateX(-90deg) translateZ(100px); }
+    </style>
+</head>
+<body class="bg-gray-50 bg-pattern-1 min-h-screen pb-12 transition-colors duration-300" id="body-layout">
+
+    <nav class="bg-white shadow-sm sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-crown text-amber-500 text-xl"></i>
+                <span class="font-bold text-lg text-gray-800" id="nav-brand">Queue</span>
+            </div>
+            <div class="flex items-center space-x-4">
+                <select id="lang-select" onchange="changeLanguage(this.value)" class="border rounded px-2 py-1 text-sm bg-gray-50">
+                    <option value="th">TH (ไทย)</option>
+                    <option value="en">EN (English)</option>
+                </select>
+                <button id="btn-admin-login" onclick="openAdminAuth()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-sm flex items-center space-x-1 transition">
+                    <i class="fa-solid fa-lock"></i>
+                    <span id="txt-nav-admin">แอดมิน</span>
+                </button>
+                <button id="btn-admin-logout" onclick="logoutAdmin()" class="hidden bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg text-sm flex items-center space-x-1 transition">
+                    <i class="fa-solid fa-sign-out-alt"></i>
+                    <span id="txt-nav-logout">ออกจากระบบ</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <header class="max-w-6xl mx-auto px-4 mt-6">
+        <div class="relative bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-2xl h-48 md:h-64 overflow-hidden shadow-lg group">
+            <img id="cover-img" src="https://picsum.photos/1200/400" class="w-full h-full object-cover select-none cursor-move" alt="Cover" style="transform: translateY(0px);" onmousedown="startDrag(event)" ontouchstart="startDrag(event)">
+            <div class="absolute bottom-4 left-4 bg-black/40 backdrop-blur-md text-white p-3 rounded-xl flex items-center space-x-3">
+                <img id="profile-img" src="https://picsum.photos/100" class="w-12 h-12 rounded-full border-2 border-white object-cover" alt="Profile">
+                <div>
+                    <h1 class="font-bold text-lg" id="header-name">ยินดีต้อนรับสู่หน้ารับคิวงาน</h1>
+                    <p class="text-xs text-gray-200" id="header-desc">คุณสามารถตรวจสอบคิวงานได้เลย</p>
+                </div>
+            </div>
+            <button onclick="document.getElementById('file-cover').click()" class="admin-only hidden absolute top-4 right-4 bg-white/80 hover:bg-white p-2 rounded-full text-gray-700 shadow transition">
+                <i class="fa-solid fa-camera"></i>
+            </button>
+            <input type="file" id="file-cover" onchange="uploadImage(this, 'cover-img')" class="hidden" accept="image/*">
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        <div class="space-y-6">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-semibold text-gray-700" id="title-status">สถานะรับงาน</h3>
+                    <span id="badge-status" class="px-3 py-1 text-xs rounded-full bg-green-100 text-green-700 font-medium">เปิดรับคิว</span>
+                </div>
+                <p id="announcement-text" class="text-sm text-gray-600 bg-gray-50 p-3 rounded-xl border-l-4 border-indigo-500">
+                    ประกาศ: ยินดีต้อนรับครับ สามารถจองคิวงานและดูสถานะด้านขวาได้เลย
+                </p>
+                <button onclick="openEditSiteModal()" class="admin-only hidden mt-4 w-full py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-medium transition">
+                    <i class="fa-solid fa-pen-to-square mr-1"></i> <span id="btn-edit-site">แก้ไขข้อมูลเว็บ</span>
+                </button>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                <h3 class="font-semibold text-gray-700 mb-3" id="title-contact">ช่องทางการติดต่อ</h3>
+                <div class="grid grid-cols-4 gap-2 text-center" id="social-links-container">
+                    </div>
+                <button onclick="openSocialModal()" class="admin-only hidden mt-4 w-full py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-medium transition">
+                    <i class="fa-solid fa-share-nodes mr-1"></i> <span id="btn-edit-social">แก้ไขลิงก์โซเชียล</span>
+                </button>
+            </div>
+
+            <button onclick="openPaymentModal()" class="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-2xl shadow-md flex items-center justify-center space-x-2 transition transform hover:-translate-y-0.5">
+                <i class="fa-solid fa-wallet"></i>
+                <span id="btn-payment-view">ช่องทางการชำระเงิน</span>
+            </button>
+
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 text-center">
+                <h3 class="font-semibold text-gray-700 mb-4" id="title-portfolio">ผลงานตัวอย่าง (3D)</h3>
+                <div class="cube-container my-6">
+                    <div id="cube" class="cube" style="animation: spin 8s infinite linear;">
+                        <div class="cube-face face-front"><img src="https://media.discordapp.net/attachments/1497215974682919023/1497974303684169758/932_20260426213326.png?ex=69f95c09&is=69f80a89&hm=52e6d6884b7ea514ed3e8ca4a0e0d4c1fad1552d65875290c49a8c05811c5e05&=&format=webp&quality=lossless&width=974&height=974"></div>
+                        <div class="cube-face face-back"><img src="https://media.discordapp.net/attachments/1497215909193060542/1497921294329708645/932_20260426182035.png?ex=69f9d36a&is=69f881ea&hm=9642ba85156bc732447eb44bc0b0faee829f059ac5d3ffdd1de24cfc9b40ce4a&=&format=webp&quality=lossless&width=974&height=974" class="w-full h-full object-cover"></div>
+                        <div class="cube-face face-right"><img src="https://media.discordapp.net/attachments/1497215909193060542/1498489601977745428/932_20260427213522.png?ex=69f941b1&is=69f7f031&hm=c9207574f5e47a6d0d30ba88707652f5772e80fc1fbbd14699acbdd54aff0bc5&=&format=webp&quality=lossless&width=974&height=974" class="w-full h-full object-cover"></div>
+                        <div class="cube-face face-left"><img src="https://media.discordapp.net/attachments/1497215909193060542/1499433051380256930/932_20260430190552.png?ex=69f96499&is=69f81319&hm=a0feaf9b3aacef7e7692279d8a845e63a4aef3f75329f8a17a853a3f73ea58c0&=&format=webp&quality=lossless&width=974&height=974" class="w-full h-full object-cover"></div>
+                        <div class="cube-face face-top"><img src="https://media.discordapp.net/attachments/1497216074624794746/1498942228507263058/932_20260429091347.png?ex=69f995bc&is=69f8443c&hm=6dcb8ebb2e811e030d47d4a23daded8682d8a6ae54d348e7d4335541d7d22d5f&=&format=webp&quality=lossless&width=974&height=974" class="w-full h-full object-cover"></div>
+                        <div class="cube-face face-bottom"><img src="https://media.discordapp.net/attachments/1497215909193060542/1497760387284729988/932_20260426074407.png?ex=69f93d8f&is=69f7ec0f&hm=5be89c6eb7d4ea45f8ed560cbcd2777be0f00fcc191d8bb159c4ee27ef054503&=&format=webp&quality=lossless&width=974&height=974" class="w-full h-full object-cover"></div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between text-sm text-gray-600 mt-2">
+                    <span id="txt-speed">ความเร็วการหมุน</span>
+                    <input type="range" id="cube-speed" min="2" max="20" value="8" oninput="changeCubeSpeed(this.value)" class="w-24">
+                </div>
+            </div>
+        </div>
+
+        <div class="md:col-span-2 space-y-6">
+            <div id="admin-income-card" class="admin-only hidden bg-gradient-to-r from-gray-800 to-gray-900 text-white p-5 rounded-2xl shadow-lg flex flex-col md:flex-row justify-between md:items-center space-y-4 md:space-y-0">
+                <div>
+                    <h3 class="font-bold text-lg" id="title-income">ยอดสรุปรายได้ต่อเดือน</h3>
+                    <p class="text-gray-400 text-sm" id="desc-income">เฉพาะงานที่ทำเสร็จแล้วในเดือนนี้</p>
+                </div>
+                <div class="text-right">
+                    <span class="text-sm text-indigo-300 font-medium" id="txt-total-calc">ยอดรวมรับแล้ว/คงเหลือ</span>
+                    <p class="text-2xl font-black text-amber-400" id="val-income">฿0.00</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex justify-between items-center flex-wrap gap-3">
+                <div class="flex items-center space-x-3">
+                    <i class="fa-solid fa-list-ol text-2xl text-indigo-600"></i>
+                    <div>
+                        <h2 class="font-bold text-lg text-gray-800" id="title-queue-list">ตารางคิวงาน</h2>
+                        <p class="text-xs text-gray-500" id="desc-queue-list">รายการลำดับการทำงาน</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button onclick="prevPage()" class="p-2 border rounded-xl hover:bg-gray-50 text-gray-600 transition"><i class="fa-solid fa-chevron-left"></i></button>
+                    <span id="page-indicator" class="text-sm font-semibold text-gray-700">หน้า 1 / 1</span>
+                    <button onclick="nextPage()" class="p-2 border rounded-xl hover:bg-gray-50 text-gray-600 transition"><i class="fa-solid fa-chevron-right"></i></button>
+                    
+                    <button onclick="openAddQueueModal()" class="admin-only hidden bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-xl text-sm font-semibold transition ml-2">
+                        <i class="fa-solid fa-plus mr-1"></i> <span id="btn-add-queue">เพิ่มคิว</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex space-x-2 overflow-x-auto pb-1">
+                <button onclick="filterQueue('all')" class="filter-btn active bg-indigo-600 text-white px-4 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shadow-sm" id="btn-filter-all">ทั้งหมด</button>
+                <button onclick="filterQueue('pending')" class="filter-btn bg-white text-gray-600 border border-gray-200 px-4 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap" id="btn-filter-pending">รอดำเนินการ</button>
+                <button onclick="filterQueue('ongoing')" class="filter-btn bg-white text-gray-600 border border-gray-200 px-4 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap" id="btn-filter-ongoing">กำลังทำ</button>
+                <button onclick="filterQueue('completed')" class="filter-btn bg-white text-gray-600 border border-gray-200 px-4 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap" id="btn-filter-completed">เสร็จสิ้น</button>
+                <button onclick="filterQueue('archive')" class="admin-only hidden filter-btn bg-white text-gray-600 border border-gray-200 px-4 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap" id="btn-filter-archive">คลังคิว (Archive)</button>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-gray-50 border-b border-gray-100 text-xs font-bold text-gray-500 uppercase">
+                            <tr>
+                                <th class="p-4" id="th-no"># คิว</th>
+                                <th class="p-4" id="th-cust">ลูกค้า / ประเภทงาน</th>
+                                <th class="p-4" id="th-deadline">กำหนดส่งงาน</th>
+                                <th class="p-4" id="th-status">สถานะงาน</th>
+                                <th class="p-4 text-center admin-only hidden" id="th-action">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="queue-tbody" class="text-sm divide-y divide-gray-50">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="admin-only hidden bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                <h3 class="font-bold text-gray-800 mb-3" id="title-theme">ปรับแต่งสีสันและเอฟเฟกต์</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 mb-1" id="lbl-theme-color">สีธีม (6 สีเริ่มต้น)</label>
+                        <select id="select-theme-color" onchange="applyColorTheme(this.value)" class="w-full p-2 border rounded-xl text-sm bg-gray-50">
+                            <option value="indigo">Indigo (น้ำเงินคราม)</option>
+                            <option value="rose">Rose (ชมพูกุหลาบ)</option>
+                            <option value="emerald">Emerald (เขียวมรกต)</option>
+                            <option value="amber">Amber (เหลืองอำพัน)</option>
+                            <option value="violet">Violet (ม่วงไวโอเล็ต)</option>
+                            <option value="slate">Slate (เทาหม่น)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 mb-1" id="lbl-bg-effect">ลวดลายพื้นหลัง</label>
+                        <select id="select-bg-pattern" onchange="applyBackgroundPattern(this.value)" class="w-full p-2 border rounded-xl text-sm bg-gray-50">
+                            <option value="pattern-1">ลายจุด Grid (เริ่มต้น)</option>
+                            <option value="pattern-2">ลายตารางหมากรุก</option>
+                            <option value="none">ไม่มีพื้นหลัง</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <div id="modal-admin-auth" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-xl transform transition-all duration-300">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center space-x-2">
+                <i class="fa-solid fa-user-shield text-indigo-600"></i>
+                <span id="modal-auth-title">เข้าสู่ระบบแอดมิน</span>
+            </h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1" id="lbl-admin-pwd">2212</label>
+                    <input type="password" id="input-admin-password" class="w-full border rounded-xl px-3 py-2 text-sm outline-none focus:border-indigo-500" placeholder="ระบุรหัสผ่าน (เริ่มต้น: admin1234)">
+                </div>
+                <div class="flex space-x-2 pt-2">
+                    <button onclick="closeAdminAuth()" class="w-full py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-bold text-sm transition" id="btn-auth-cancel">ยกเลิก</button>
+                    <button onclick="submitAdminAuth()" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm transition" id="btn-auth-confirm">ยืนยัน</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-payment" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-gray-800 flex items-center space-x-2">
+                    <i class="fa-solid fa-credit-card text-emerald-500"></i>
+                    <span id="modal-pay-title">ข้อมูลการชำระเงิน</span>
+                </h3>
+                <button onclick="closePaymentModal()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="space-y-3 bg-gray-50 p-4 rounded-xl border border-gray-100">
+                <div>
+                    <span class="block text-xs text-gray-500" id="lbl-bank-name">ธนาคาร / ช่องทาง</span>
+                    <p class="text-sm font-bold text-gray-800" id="val-bank-name">ธนาคารกสิกรไทย (K-Bank)</p>
+                </div>
+                <div>
+                    <span class="block text-xs text-gray-500" id="lbl-bank-account">เลขที่บัญชี</span>
+                    <p class="text-lg font-black text-indigo-600" id="val-bank-account">230-3-21237-2</p>
+                </div>
+                <div>
+                    <span class="block text-xs text-gray-500" id="lbl-bank-holder">ชื่อผู้ถือบัญชี</span>
+                    <p class="text-sm font-bold text-gray-800" id="val-bank-holder">นายศิรวิทย์ ปัญจะมี</p>
+                </div>
+            </div>
+            <div class="admin-only hidden mt-4 border-t pt-3">
+                <h4 class="text-xs font-bold text-gray-600 mb-2">แก้ไขข้อมูลชำระเงิน (เฉพาะแอดมิน)</h4>
+                <div class="space-y-2">
+                    <input type="text" id="edit-bank-name" class="w-full border rounded-xl px-3 py-1.5 text-xs" placeholder="ธนาคาร">
+                    <input type="text" id="edit-bank-account" class="w-full border rounded-xl px-3 py-1.5 text-xs" placeholder="เลขที่บัญชี">
+                    <input type="text" id="edit-bank-holder" class="w-full border rounded-xl px-3 py-1.5 text-xs" placeholder="ชื่อเจ้าของบัญชี">
+                    <button onclick="savePaymentInfo()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-1.5 rounded-xl text-xs transition">บันทึกข้อมูลการชำระเงิน</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-edit-site" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl">
+            <h3 class="text-lg font-bold text-gray-800 mb-4" id="modal-site-title">ตั้งค่าทั่วไปของเว็บไซต์</h3>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">Dino Shop</label>
+                    <input type="text" id="edit-site-title" class="w-full border rounded-xl px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">หากคิวตกหล่นโปรดแจ้งแอดมินทันที</label>
+                    <input type="text" id="edit-site-desc" class="w-full border rounded-xl px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">ประกาศสำคัญ</label>
+                    <textarea id="edit-site-announce" class="w-full border rounded-xl px-3 py-2 text-sm h-16"></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">สถานะ</label>
+                        <select id="edit-site-status" class="w-full border rounded-xl px-2 py-2 text-sm">
+                            <option value="open">เปิดรับคิว</option>
+                            <option value="closed">ปิดรับคิว</option>
+                            <option value="hide">ซ่อนป้ายรับคิว</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">ตั้งรหัสแอดมินใหม่</label>
+                        <input type="password" id="edit-admin-pwd" class="w-full border rounded-xl px-3 py-2 text-sm" placeholder="เปลี่ยนรหัสผ่าน">
+                    </div>
+                </div>
+                <div class="flex space-x-2 pt-2">
+                    <button onclick="closeEditSiteModal()" class="w-full py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-bold text-sm" id="btn-site-cancel">ยกเลิก</button>
+                    <button onclick="saveSiteInfo()" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm" id="btn-site-save">บันทึก</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-social" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl">
+            <h3 class="text-lg font-bold text-gray-800 mb-3" id="modal-social-title">ตั้งค่าลิงก์โซเชียล</h3>
+            <div class="space-y-2 max-h-96 overflow-y-auto p-1" id="social-inputs-list">
+                </div>
+            <div class="flex space-x-2 pt-3">
+                <button onclick="closeSocialModal()" class="w-full py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-bold text-sm">ยกเลิก</button>
+                <button onclick="saveSocialLinks()" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm">บันทึก</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-queue" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl w-full max-w-lg p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+            <h3 class="text-lg font-bold text-gray-800 mb-4" id="modal-queue-title">จัดการคิวงาน</h3>
+            <div class="space-y-3">
+                <input type="hidden" id="q-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1" id="lbl-q-num">เลขคิว</label>
+                        <input type="number" id="q-num" class="w-full border rounded-xl px-3 py-1.5 text-sm" placeholder="เช่น 1, 2, 3">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1" id="lbl-q-name">ชื่อลูกค้า</label>
+                        <input type="text" id="q-name" class="w-full border rounded-xl px-3 py-1.5 text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1" id="lbl-q-type">ประเภทงาน</label>
+                        <input type="text" id="q-type" class="w-full border rounded-xl px-3 py-1.5 text-sm" placeholder="เช่น ออกแบบ, วาดรูป">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1" id="lbl-q-channel">ช่องทางการสั่ง</label>
+                        <input type="text" id="q-channel" class="w-full border rounded-xl px-3 py-1.5 text-sm" placeholder="เช่น FB, DM">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1" id="lbl-q-desc">รายละเอียดงาน</label>
+                    <textarea id="q-desc" class="w-full border rounded-xl px-3 py-1.5 text-sm h-14"></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1" id="lbl-q-deadline">วันที่เดดไลน์</label>
+                        <input type="date" id="q-deadline" class="w-full border rounded-xl px-3 py-1.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1" id="lbl-q-status">สถานะงาน</label>
+                        <select id="q-status" class="w-full border rounded-xl px-2 py-1.5 text-sm">
+                            <option value="pending">รอดำเนินการ</option>
+                            <option value="ongoing">กำลังทำ</option>
+                            <option value="completed">เสร็จสิ้น</option>
+                            <option value="archive">ย้ายเข้าคลัง (Archive)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1" id="lbl-q-price">ราคางานรวม (฿)</label>
+                        <input type="number" id="q-price" class="w-full border rounded-xl px-3 py-1 text-sm" placeholder="0" value="0">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1" id="lbl-q-deposit">มัดจำแล้ว (฿)</label>
+                        <input type="number" id="q-deposit" class="w-full border rounded-xl px-3 py-1 text-sm" placeholder="0" value="0">
+                    </div>
+                </div>
+                <div class="flex items-center justify-between py-1">
+                    <label class="flex items-center space-x-2 text-xs font-bold text-gray-600">
+                        <input type="checkbox" id="q-rush" class="rounded border-gray-300 text-indigo-600">
+                        <span id="lbl-q-rush">งานเร่งด่วน (ติดป้ายแสดงสถานะเร่งด่วน)</span>
+                    </label>
+                </div>
+                <div class="flex space-x-2 pt-2">
+                    <button onclick="closeAddQueueModal()" class="w-full py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-bold text-sm" id="btn-queue-cancel">ยกเลิก</button>
+                    <button onclick="saveQueueData()" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm" id="btn-queue-save">บันทึกข้อมูลคิว</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA & STATE MANAGEMENT ---
+        let currentRole = 'visitor'; // visitor | admin
+        let currentLang = 'th';
+        let currentPage = 1;
+        const pageSize = 5;
+        let currentFilter = 'all';
+
+        // Base Data Setup
+        let queues = JSON.parse(localStorage.getItem('queues')) || [
+            { id: 1, num: 1, name: "สมชาย ใจดี", type: "ดิสสำเร็จ", channel: "Discord", desc: "ดิสสำเร็จ", deadline: "2026-05-10", status: "pending", price: 1000, deposit: 500, rush: true },
+            { id: 2, num: 2, name: "Alice Green", type: "ดิสคอมมูนิตี้", channel: "Discord", desc: "ดิสคอมมูนิตี้", deadline: "2026-05-15", status: "ongoing", price: 3000, deposit: 3000, rush: false }
+        ];
+
+        let siteSettings = JSON.parse(localStorage.getItem('siteSettings')) || {
+            title: "ระบบจัดการคิว Premium",
+            desc: "ยินดีต้อนรับสู่หน้าจัดการคิวงานส่วนตัว",
+            announce: "ประกาศ: สามารถจองคิวงานและดูสถานะด้านล่างนี้ได้เลย",
+            status: "open",
+            adminPwd: "admin1234",
+            themeColor: "indigo",
+            bgPattern: "pattern-1",
+            coverTranslateY: 0
+        };
+
+        let paymentInfo = JSON.parse(localStorage.getItem('paymentInfo')) || {
+            bank: "ธนาคารกสิกรไทย",
+            acc: "230-3-21237-2",
+            holder: "นายศิรวิทย์ ปัญจะมี"
+        };
+
+        let socialLinks = JSON.parse(localStorage.getItem('socialLinks')) || {
+            facebook: "https://www.facebook.com/share/1AvWGHHjGL/",
+            discord: "https://discord.gg/eHcpuwJyvF",
+        };
+
+        const i18n = {
+            th: {
+                brand: "คิวระดับ Premium", navAdmin: "แอดมิน", navLogout: "ออกจากระบบ",
+                status: "สถานะรับงาน", badgeOpen: "เปิดรับคิว", badgeClosed: "ปิดรับคิว", badgeHide: "ซ่อนสถานะ",
+                btnEditSite: "แก้ไขข้อมูลเว็บ", titleContact: "ช่องทางการติดต่อ", btnEditSocial: "แก้ไขลิงก์โซเชียล",
+                btnPaymentView: "ช่องทางการชำระเงิน", titlePortfolio: "ผลงานตัวอย่าง (3D)",
+                titleIncome: "ยอดสรุปรายรับ", descIncome: "เฉพาะคิวที่เสร็จแล้ว", valIncomeCalc: "ยอดชำระแล้ว / คงเหลือค้างจ่าย",
+                titleQueue: "ตารางคิวงาน", descQueue: "รายการลำดับงาน", btnAdd: "เพิ่มคิว",
+                thNo: "คิว", thCust: "ลูกค้า / ประเภท", thDeadline: "เดดไลน์", thStatus: "สถานะ", thAction: "จัดการ",
+                btnAll: "ทั้งหมด", btnPending: "รอดำเนินการ", btnOngoing: "กำลังทำ", btnCompleted: "เสร็จสิ้น",
+                titleTheme: "ปรับแต่งสีสันและธีม"
+            },
+            en: {
+                brand: "Queue Premium", navAdmin: "Admin", navLogout: "Logout",
+                status: "Queue Status", badgeOpen: "Open", badgeClosed: "Closed", badgeHide: "Hidden",
+                btnEditSite: "Edit Site Info", titleContact: "Contact Me", btnEditSocial: "Edit Social Links",
+                btnPaymentView: "Payment Information", titlePortfolio: "My Portfolio (3D)",
+                titleIncome: "Revenue Income", descIncome: "For completed queues only", valIncomeCalc: "Total paid / Balance due",
+                titleQueue: "Work List", descQueue: "Status details", btnAdd: "New Queue",
+                thNo: "#", thCust: "Customer / Work Type", thDeadline: "Deadline", thStatus: "Status", thAction: "Manage",
+                btnAll: "All", btnPending: "Pending", btnOngoing: "Ongoing", btnCompleted: "Completed",
+                titleTheme: "Color & Theme Settings"
+            }
+        };
+
+        // --- APP INITIALIZATION ---
+        window.onload = function() {
+            applySiteSettings();
+            applyLanguage();
+            renderSocialIcons();
+            renderQueues();
+            checkSession();
+        };
+
+        // Save everything to localStorage
+        function saveData(key, value) {
+            localStorage.setItem(key, JSON.stringify(value));
+        }
+
+        // --- AUTHENTICATION & SESSIONS ---
+        function openAdminAuth() {
+            document.getElementById('modal-admin-auth').classList.remove('hidden');
+        }
+        function closeAdminAuth() {
+            document.getElementById('modal-admin-auth').classList.add('hidden');
+            document.getElementById('input-admin-password').value = "";
+        }
+        function submitAdminAuth() {
+            let pass = document.getElementById('input-admin-password').value;
+            if(pass === siteSettings.adminPwd) {
+                currentRole = 'admin';
+                sessionStorage.setItem('isAdmin', 'true');
+                closeAdminAuth();
+                applyAdminView();
+                alert('เข้าสู่ระบบสำเร็จ!');
+            } else {
+                alert('รหัสผ่านไม่ถูกต้อง');
+            }
+        }
+        function checkSession() {
+            if(sessionStorage.getItem('isAdmin') === 'true') {
+                currentRole = 'admin';
+                applyAdminView();
+            }
+        }
+        function logoutAdmin() {
+            currentRole = 'visitor';
+            sessionStorage.removeItem('isAdmin');
+            applyAdminView();
+            alert('ออกจากระบบแอดมินแล้ว!');
+        }
+
+        function applyAdminView() {
+            const adminElements = document.querySelectorAll('.admin-only');
+            if(currentRole === 'admin') {
+                adminElements.forEach(el => el.classList.remove('hidden'));
+                document.getElementById('btn-admin-login').classList.add('hidden');
+                document.getElementById('btn-admin-logout').classList.remove('hidden');
+            } else {
+                adminElements.forEach(el => el.classList.add('hidden'));
+                document.getElementById('btn-admin-login').classList.remove('hidden');
+                document.getElementById('btn-admin-logout').classList.add('hidden');
+            }
+            renderQueues();
+        }
+
+        // --- LANGUAGE CONTROLS ---
+        function changeLanguage(lang) {
+            currentLang = lang;
+            applyLanguage();
+            renderQueues();
+        }
+
+        function applyLanguage() {
+            let t = i18n[currentLang];
+            document.getElementById('nav-brand').innerText = t.brand;
+            document.getElementById('txt-nav-admin').innerText = t.navAdmin;
+            document.getElementById('txt-nav-logout').innerText = t.navLogout;
+            document.getElementById('title-status').innerText = t.status;
+            document.getElementById('btn-edit-site').innerText = t.btnEditSite;
+            document.getElementById('title-contact').innerText = t.titleContact;
+            document.getElementById('btn-edit-social').innerText = t.btnEditSocial;
+            document.getElementById('btn-payment-view').innerText = t.btnPaymentView;
+            document.getElementById('title-portfolio').innerText = t.titlePortfolio;
+            document.getElementById('title-income').innerText = t.titleIncome;
+            document.getElementById('desc-income').innerText = t.descIncome;
+            document.getElementById('title-queue-list').innerText = t.titleQueue;
+            document.getElementById('desc-queue-list').innerText = t.descQueue;
+            document.getElementById('btn-add-queue').innerText = t.btnAdd;
+
+            document.getElementById('th-no').innerText = t.thNo;
+            document.getElementById('th-cust').innerText = t.thCust;
+            document.getElementById('th-deadline').innerText = t.thDeadline;
+            document.getElementById('th-status').innerText = t.thStatus;
+            document.getElementById('th-action').innerText = t.thAction;
+
+            document.getElementById('btn-filter-all').innerText = t.btnAll;
+            document.getElementById('btn-filter-pending').innerText = t.btnPending;
+            document.getElementById('btn-filter-ongoing').innerText = t.btnOngoing;
+            document.getElementById('btn-filter-completed').innerText = t.btnCompleted;
+            
+            document.getElementById('title-theme').innerText = t.titleTheme;
+            document.getElementById('page-title').innerText = siteSettings.title;
+
+            // Site info mappings
+            document.getElementById('header-name').innerText = siteSettings.title;
+            document.getElementById('header-desc').innerText = siteSettings.desc;
+            document.getElementById('announcement-text').innerText = siteSettings.announce;
+            
+            let badg = document.getElementById('badge-status');
+            if(siteSettings.status === 'open') {
+                badg.innerText = t.badgeOpen;
+                badg.className = "px-3 py-1 text-xs rounded-full bg-green-100 text-green-700 font-bold";
+            } else if(siteSettings.status === 'closed') {
+                badg.innerText = t.badgeClosed;
+                badg.className = "px-3 py-1 text-xs rounded-full bg-red-100 text-red-700 font-bold";
+            } else {
+                badg.innerText = t.badgeHide;
+                badg.className = "hidden";
+            }
+        }
+
+        // --- WEBSITE DATA CONTROLS ---
+        function applySiteSettings() {
+            applyColorTheme(siteSettings.themeColor);
+            applyBackgroundPattern(siteSettings.bgPattern);
+            document.getElementById('select-theme-color').value = siteSettings.themeColor;
+            document.getElementById('select-bg-pattern').value = siteSettings.bgPattern;
+            
+            // Render images from direct url storage or mocks
+            if(localStorage.getItem('coverImage')) {
+                document.getElementById('cover-img').src = localStorage.getItem('coverImage');
+            }
+            if(localStorage.getItem('profileImage')) {
+                document.getElementById('profile-img').src = localStorage.getItem('profileImage');
+            }
+            // Position dragging
+            document.getElementById('cover-img').style.transform = `translateY(${siteSettings.coverTranslateY || 0}px)`;
+        }
+
+        function openEditSiteModal() {
+            document.getElementById('edit-site-title').value = siteSettings.title;
+            document.getElementById('edit-site-desc').value = siteSettings.desc;
+            document.getElementById('edit-site-announce').value = siteSettings.announce;
+            document.getElementById('edit-site-status').value = siteSettings.status;
+            document.getElementById('modal-edit-site').classList.remove('hidden');
+        }
+        function closeEditSiteModal() {
+            document.getElementById('modal-edit-site').classList.add('hidden');
+        }
+        function saveSiteInfo() {
+            siteSettings.title = document.getElementById('edit-site-title').value;
+            siteSettings.desc = document.getElementById('edit-site-desc').value;
+            siteSettings.announce = document.getElementById('edit-site-announce').value;
+            siteSettings.status = document.getElementById('edit-site-status').value;
+
+            let pass = document.getElementById('edit-admin-pwd').value;
+            if(pass.trim() !== '') {
+                siteSettings.adminPwd = pass;
+            }
+
+            saveData('siteSettings', siteSettings);
+            applyLanguage();
+            closeEditSiteModal();
+        }
+
+        // --- IMAGE UPLOAD & INTERACTION ---
+        function uploadImage(input, elementId) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    document.getElementById(elementId).src = e.target.result;
+                    localStorage.setItem(elementId === 'cover-img' ? 'coverImage' : 'profileImage', e.target.result);
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // Drag Cover interaction
+        let startY, isDragging = false;
+        function startDrag(e) {
+            if(currentRole !== 'admin') return;
+            isDragging = true;
+            startY = e.clientY || e.touches[0].clientY;
+            document.addEventListener('mousemove', onDrag);
+            document.addEventListener('mouseup', endDrag);
+            document.addEventListener('touchmove', onDrag);
+            document.addEventListener('touchend', endDrag);
+        }
+        function onDrag(e) {
+            if(!isDragging) return;
+            let currentY = e.clientY || (e.touches && e.touches[0].clientY);
+            let moveY = currentY - startY;
+            startY = currentY;
+            let currentTransform = parseInt(siteSettings.coverTranslateY || 0);
+            let newY = currentTransform + moveY;
+            // Prevent dragging too far
+            if (newY < -100) newY = -100;
+            if (newY > 100) newY = 100;
+            siteSettings.coverTranslateY = newY;
+            document.getElementById('cover-img').style.transform = `translateY(${newY}px)`;
+        }
+        function endDrag() {
+            isDragging = false;
+            document.removeEventListener('mousemove', onDrag);
+            document.removeEventListener('mouseup', endDrag);
+            document.removeEventListener('touchmove', onDrag);
+            document.removeEventListener('touchend', endDrag);
+            saveData('siteSettings', siteSettings);
+        }
+
+        // --- PORTFOLIO CONTROLS ---
+        function changeCubeSpeed(v) {
+            document.getElementById('cube').style.animation = `spin ${v}s infinite linear`;
+        }
+
+        // --- COLOR & THEME CONTROLS ---
+        function applyColorTheme(color) {
+            siteSettings.themeColor = color;
+            saveData('siteSettings', siteSettings);
+            const body = document.getElementById('body-layout');
+            // Reset existing themes
+            body.className = body.className.replace(/indigo|rose|emerald|amber|violet|slate/g, "");
+            
+            // Add chosen color to body background subtly or element accents
+            document.getElementById('btn-admin-login').className = document.getElementById('btn-admin-login').className.replace(/bg-\w+-600|bg-\w+-700/g, `bg-${color}-600 bg-${color}-700`);
+            document.getElementById('btn-add-queue').className = document.getElementById('btn-add-queue').className.replace(/bg-\w+-600|bg-\w+-700/g, `bg-${color}-600 bg-${color}-700`);
+        }
+
+        function applyBackgroundPattern(pat) {
+            siteSettings.bgPattern = pat;
+            saveData('siteSettings', siteSettings);
+            const b = document.getElementById('body-layout');
+            b.classList.remove('bg-pattern-1', 'bg-pattern-2');
+            if(pat === 'pattern-1') b.classList.add('bg-pattern-1');
+            if(pat === 'pattern-2') b.classList.add('bg-pattern-2');
+        }
+
+        // --- SOCIAL MEDIA FUNCTIONS ---
+        function renderSocialIcons() {
+            const sc = document.getElementById('social-links-container');
+            sc.innerHTML = "";
+            let keys = Object.keys(socialLinks);
+            keys.forEach(k => {
+                if(socialLinks[k]) {
+                    sc.innerHTML += `
+                        <a href="${socialLinks[k]}" target="_blank" class="p-2 border rounded-xl hover:bg-gray-50 text-gray-700 flex items-center justify-center transition hover:text-indigo-600">
+                            <i class="fa-brands fa-${k === 'twitter' ? 'x-twitter' : k === 'line' ? 'line' : k} text-lg"></i>
+                        </a>
+                    `;
+                }
+            });
+        }
+        function openSocialModal() {
+            let container = document.getElementById('social-inputs-list');
+            container.innerHTML = "";
+            Object.keys(socialLinks).forEach(k => {
+                container.innerHTML += `
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">${k}</label>
+                        <input type="text" id="social-input-${k}" value="${socialLinks[k]}" class="w-full border rounded-xl px-3 py-1 text-sm">
+                    </div>
+                `;
+            });
+            document.getElementById('modal-social').classList.remove('hidden');
+        }
+        function closeSocialModal() {
+            document.getElementById('modal-social').classList.add('hidden');
+        }
+        function saveSocialLinks() {
+            Object.keys(socialLinks).forEach(k => {
+                socialLinks[k] = document.getElementById(`social-input-${k}`).value;
+            });
+            saveData('socialLinks', socialLinks);
+            renderSocialIcons();
+            closeSocialModal();
+        }
+
+        // --- PAYMENT FUNCTIONS ---
+        function openPaymentModal() {
+            document.getElementById('val-bank-name').innerText = paymentInfo.bank;
+            document.getElementById('val-bank-account').innerText = paymentInfo.acc;
+            document.getElementById('val-bank-holder').innerText = paymentInfo.holder;
+
+            document.getElementById('edit-bank-name').value = paymentInfo.bank;
+            document.getElementById('edit-bank-account').value = paymentInfo.acc;
+            document.getElementById('edit-bank-holder').value = paymentInfo.holder;
+
+            document.getElementById('modal-payment').classList.remove('hidden');
+        }
+        function closePaymentModal() {
+            document.getElementById('modal-payment').classList.add('hidden');
+        }
+        function savePaymentInfo() {
+            paymentInfo.bank = document.getElementById('edit-bank-name').value;
+            paymentInfo.acc = document.getElementById('edit-bank-account').value;
+            paymentInfo.holder = document.getElementById('edit-bank-holder').value;
+            saveData('paymentInfo', paymentInfo);
+            openPaymentModal();
+            alert('บันทึกข้อมูลการชำระเงินแล้ว!');
+        }
+
+        // --- QUEUE DATA SYSTEM (MAIN LOGIC) ---
+        function filterQueue(statusType) {
+            currentFilter = statusType;
+            currentPage = 1;
+            // Update filter button visuals
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.className = "filter-btn bg-white text-gray-600 border border-gray-200 px-4 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap";
+            });
+            let actBtn = document.getElementById(`btn-filter-${statusType}`);
+            if(actBtn) {
+                actBtn.className = "filter-btn active bg-indigo-600 text-white px-4 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shadow-sm";
+            }
+            renderQueues();
+        }
+
+        function renderQueues() {
+            const tBody = document.getElementById('queue-tbody');
+            tBody.innerHTML = "";
+
+            // Filtering based on current tab
+            let filtered = queues.filter(q => {
+                if(currentFilter === 'all') return q.status !== 'archive';
+                return q.status === currentFilter;
+            });
+
+            // Sorting by queue Number
+            filtered.sort((a, b) => a.num - b.num);
+
+            // Pagination Calculations
+            let totalPages = Math.ceil(filtered.length / pageSize) || 1;
+            if(currentPage > totalPages) currentPage = totalPages;
+            document.getElementById('page-indicator').innerText = `หน้า ${currentPage} / ${totalPages}`;
+
+            // Segmented items for visible page
+            let start = (currentPage - 1) * pageSize;
+            let currentList = filtered.slice(start, start + pageSize);
+
+            if(currentList.length === 0) {
+                tBody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-gray-400">ไม่มีคิวงานที่ตรงตามเงื่อนไข</td></tr>`;
+            } else {
+                currentList.forEach(q => {
+                    let stBadge = '';
+                    if(q.status === 'pending') stBadge = `<span class="px-2 py-1 text-xs rounded-full bg-amber-100 text-amber-700 font-bold">รอดำเนินการ</span>`;
+                    else if(q.status === 'ongoing') stBadge = `<span class="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-700 font-bold">กำลังทำ</span>`;
+                    else if(q.status === 'completed') stBadge = `<span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700 font-bold">เสร็จสิ้น</span>`;
+                    else stBadge = `<span class="px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-700 font-bold">คลัง (Archive)</span>`;
+
+                    let rushBadge = q.rush ? `<span class="ml-2 px-1 text-xs bg-red-100 text-red-600 border border-red-200 rounded font-bold animate-pulse">ด่วน!</span>` : '';
+
+                    let balance = q.price - (q.deposit || 0);
+
+                    let actionSection = (currentRole === 'admin') ? `
+                        <td class="p-4 flex justify-center space-x-1">
+                            <button onclick="editQueue(${q.id})" class="p-1 text-blue-600 hover:bg-blue-50 rounded"><i class="fa-solid fa-pen-to-square"></i></button>
+                            <button onclick="deleteQueue(${q.id})" class="p-1 text-red-600 hover:bg-red-50 rounded"><i class="fa-solid fa-trash-can"></i></button>
+                        </td>
+                    ` : '';
+
+                    tBody.innerHTML += `
+                        <tr class="hover:bg-gray-50/50">
+                            <td class="p-4 font-black text-indigo-600">No.${q.num}</td>
+                            <td class="p-4">
+                                <div class="font-bold text-gray-800 flex items-center">${escapeHTML(q.name)} ${rushBadge}</div>
+                                <div class="text-xs text-gray-500">${escapeHTML(q.type)} - ${escapeHTML(q.desc)}</div>
+                                <div class="text-xs text-indigo-500 mt-0.5">ผ่าน: ${escapeHTML(q.channel)}</div>
+                            </td>
+                            <td class="p-4 text-xs font-semibold text-gray-700">${q.deadline || '-'}</td>
+                            <td class="p-4">${stBadge}</td>
+                            ${actionSection}
+                        </tr>
+                    `;
+                });
+            }
+            calculateIncome();
+        }
+
+        // --- REVENUE INCOME CALCULATOR (Admin only) ---
+        function calculateIncome() {
+            let totalIncome = 0;
+            let totalDeposit = 0;
+
+            // Only sum items that are finished
+            queues.forEach(q => {
+                if(q.status === 'completed' || q.status === 'archive') {
+                    totalIncome += parseInt(q.price || 0);
+                    totalDeposit += parseInt(q.deposit || 0);
+                }
+            });
+
+            let unpaid = totalIncome - totalDeposit;
+            document.getElementById('val-income').innerText = `฿${totalIncome.toLocaleString()}`;
+            document.getElementById('txt-total-calc').innerText = `ชำระแล้ว: ฿${totalDeposit.toLocaleString()} / ค้างจ่าย: ฿${unpaid.toLocaleString()}`;
+        }
+
+        // --- ADD & EDIT QUEUE FUNCTIONS ---
+        function openAddQueueModal() {
+            document.getElementById('modal-queue-title').innerText = "เพิ่มคิวงานใหม่";
+            document.getElementById('q-id').value = "";
+            document.getElementById('q-num').value = queues.length + 1;
+            document.getElementById('q-name').value = "";
+            document.getElementById('q-type').value = "";
+            document.getElementById('q-channel').value = "";
+            document.getElementById('q-desc').value = "";
+            document.getElementById('q-deadline').value = "";
+            document.getElementById('q-status').value = "pending";
+            document.getElementById('q-price').value = 0;
+            document.getElementById('q-deposit').value = 0;
+            document.getElementById('q-rush').checked = false;
+
+            document.getElementById('modal-queue').classList.remove('hidden');
+        }
+
+        function editQueue(id) {
+            let q = queues.find(item => item.id === id);
+            if(!q) return;
+
+            document.getElementById('modal-queue-title').innerText = "แก้ไขข้อมูลคิวงาน";
+            document.getElementById('q-id').value = q.id;
+            document.getElementById('q-num').value = q.num;
+            document.getElementById('q-name').value = q.name;
+            document.getElementById('q-type').value = q.type;
+            document.getElementById('q-channel').value = q.channel;
+            document.getElementById('q-desc').value = q.desc;
+            document.getElementById('q-deadline').value = q.deadline;
+            document.getElementById('q-status').value = q.status;
+            document.getElementById('q-price').value = q.price || 0;
+            document.getElementById('q-deposit').value = q.deposit || 0;
+            document.getElementById('q-rush').checked = q.rush || false;
+
+            document.getElementById('modal-queue').classList.remove('hidden');
+        }
+
+        function closeAddQueueModal() {
+            document.getElementById('modal-queue').classList.add('hidden');
+        }
+
+        function saveQueueData() {
+            let qId = document.getElementById('q-id').value;
+            let qNum = document.getElementById('q-num').value;
+            let qName = document.getElementById('q-name').value;
+            let qType = document.getElementById('q-type').value;
+            let qChannel = document.getElementById('q-channel').value;
+            let qDesc = document.getElementById('q-desc').value;
+            let qDeadline = document.getElementById('q-deadline').value;
+            let qStatus = document.getElementById('q-status').value;
+            let qPrice = document.getElementById('q-price').value;
+            let qDeposit = document.getElementById('q-deposit').value;
+            let qRush = document.getElementById('q-rush').checked;
+
+            if(!qName.trim()) {
+                alert('กรุณากรอกชื่อลูกค้า');
+                return;
+            }
+
+            if(qId === "") {
+                // Creation
+                let newQueue = {
+                    id: Date.now(),
+                    num: parseInt(qNum),
+                    name: qName,
+                    type: qType,
+                    channel: qChannel,
+                    desc: qDesc,
+                    deadline: qDeadline,
+                    status: qStatus,
+                    price: parseInt(qPrice) || 0,
+                    deposit: parseInt(qDeposit) || 0,
+                    rush: qRush
+                };
+                queues.push(newQueue);
+            } else {
+                // Update existing
+                let qIndex = queues.findIndex(item => item.id === parseInt(qId));
+                if(qIndex !== -1) {
+                    queues[qIndex].num = parseInt(qNum);
+                    queues[qIndex].name = qName;
+                    queues[qIndex].type = qType;
+                    queues[qIndex].channel = qChannel;
+                    queues[qIndex].desc = qDesc;
+                    queues[qIndex].deadline = qDeadline;
+                    queues[qIndex].status = qStatus;
+                    queues[qIndex].price = parseInt(qPrice) || 0;
+                    queues[qIndex].deposit = parseInt(qDeposit) || 0;
+                    queues[qIndex].rush = qRush;
+                }
+            }
+
+            saveData('queues', queues);
+            renderQueues();
+            closeAddQueueModal();
+        }
+
+        function deleteQueue(id) {
+            if(confirm('ต้องการลบคิวงานนี้อย่างถาวรใช่ไหม?')) {
+                queues = queues.filter(item => item.id !== id);
+                saveData('queues', queues);
+                renderQueues();
+            }
+        }
+
+        // --- PAGINATION HELPERS ---
+        function prevPage() {
+            if(currentPage > 1) {
+                currentPage--;
+                renderQueues();
+            }
+        }
+        function nextPage() {
+            let filtered = queues.filter(q => {
+                if(currentFilter === 'all') return q.status !== 'archive';
+                return q.status === currentFilter;
+            });
+            let totalPages = Math.ceil(filtered.length / pageSize) || 1;
+            if(currentPage < totalPages) {
+                currentPage++;
+                renderQueues();
+            }
+        }
+
+        // Escape helper for HTML to avoid XSS
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, 
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+            );
+        }
+
+        // Cube Rotation animation styling injection
+        const s = document.createElement('style');
+        s.innerHTML = `
+            @keyframes spin {
+                from { transform: rotateX(0deg) rotateY(0deg); }
+                to { transform: rotateX(360deg) rotateY(360deg); }
+            }
+        `;
+        document.head.appendChild(s);
+    </script>
+</body>
+</html>
